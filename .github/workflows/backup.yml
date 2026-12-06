@@ -3,7 +3,7 @@
 # vazio para provar que o backup funciona (backup que não restaura não é backup).
 #
 # Segredos do repositório (Settings → Secrets and variables → Actions):
-#   DATABASE_URL       URL do dono das tabelas (a mesma do pnpm db:migrate)
+#   BACKUP_DATABASE_URL  URL do dono das tabelas (a mesma do pnpm db:migrate)
 #   BACKUP_PASSPHRASE  senha longa para criptografar a cópia (guarde num lugar seguro!)
 name: Backup do banco
 
@@ -32,9 +32,9 @@ jobs:
 
       - name: Copiar o banco
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: |
-          test -n "$DATABASE_URL" || (echo "Falta o segredo DATABASE_URL" && exit 1)
+          test -n "$DATABASE_URL" || (echo "Falta o segredo BACKUP_DATABASE_URL" && exit 1)
           /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=kfit.dump
           ls -lh kfit.dump
 
