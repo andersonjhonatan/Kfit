@@ -68,7 +68,7 @@ A trava (RLS) de tabela nova é escrita à mão numa migration, como em `*_segur
    Gere `SESSION_SECRET` e `CRON_SECRET` com `openssl rand -hex 32`. **Não** ligue `OTP_DEBUG` em produção.
 4. Ligue a Evolution API (`EVOLUTION_*`) para os códigos chegarem no WhatsApp. Sem ela, só o studio de demonstração funciona (o código aparece na tela).
 5. Crie uma conta grátis no **Sentry** (projeto Next.js) e cole o DSN em `SENTRY_DSN` e `NEXT_PUBLIC_SENTRY_DSN`.
-6. No GitHub, em *Settings → Secrets → Actions*, crie `DATABASE_URL` e `BACKUP_PASSPHRASE` para o backup diário.
+6. No GitHub, em *Settings → Secrets → Actions*, crie `BACKUP_DATABASE_URL` (a mesma URL do dono) e `BACKUP_PASSPHRASE` para o backup diário.
 7. A rotina diária (`vercel.json`) volta o studio de demonstração ao começo e limpa códigos e sessões vencidas.
 
 ### Cliente novo
