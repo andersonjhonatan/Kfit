@@ -17,31 +17,31 @@ jobs:
     runs-on: ubuntu-latest
     services:
       restore:
-        image: postgres:17
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: teste
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 20
     steps:
-      - name: Instalar o cliente do Postgres 17
+      - name: Instalar o cliente do Postgres 18
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-18
 
       - name: Copiar o banco
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: |
           test -n "$DATABASE_URL" || (echo "Falta o segredo BACKUP_DATABASE_URL" && exit 1)
-          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=kfit.dump
+          /usr/lib/postgresql/18/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=kfit.dump
           ls -lh kfit.dump
 
       - name: Testar a restauração
         run: |
           export PGPASSWORD=teste
-          /usr/lib/postgresql/17/bin/pg_restore --no-owner --no-privileges -h localhost -U postgres -d postgres kfit.dump || true
+          /usr/lib/postgresql/18/bin/pg_restore --no-owner --no-privileges -h localhost -U postgres -d postgres kfit.dump || true
           n=$(psql -h localhost -U postgres -d postgres -tAc "select count(*) from tenants")
           echo "studios restaurados: $n"
           test "$n" -gt 0
