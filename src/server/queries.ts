@@ -48,7 +48,7 @@ export async function workoutsOf(db: Tx, studentId: string) {
           exerciseId: it.exercise.id,
           name: it.exercise.name,
           muscle: it.exercise.muscle,
-          videoUrl: it.exercise.videoUrl,
+          videoUrl: it.videoUrl || it.exercise.videoUrl,
           sets: it.sets,
           reps: it.reps,
           targetKg: target,
@@ -222,7 +222,7 @@ export async function agendaWeek(db: Tx, tenantId: string, start: string) {
   const sl = await db.slot.findMany({ where: { tenantId }, orderBy: [{ weekday: 'asc' }, { time: 'asc' }] });
   const bk = await db.booking.findMany({
     where: { tenantId, day: { in: days.map(toDay) }, status: { in: ['confirmado', 'pedido'] } },
-    include: { student: { select: { name: true } } },
+    include: { student: { select: { id: true, name: true, goal: true, phone: true } } },
   });
   return days.map((day) => {
     const wd = new Date(day + 'T12:00:00').getDay();
@@ -234,7 +234,9 @@ export async function agendaWeek(db: Tx, tenantId: string, start: string) {
         .map((s) => ({
           time: s.time,
           capacity: s.capacity,
-          bookings: bk.filter((b) => fromDay(b.day) === day && b.time === s.time).map((b) => ({ id: b.id, name: b.student.name, status: b.status })),
+          bookings: bk
+            .filter((b) => fromDay(b.day) === day && b.time === s.time)
+            .map((b) => ({ id: b.id, studentId: b.student.id, name: b.student.name, goal: b.student.goal, phone: b.student.phone, status: b.status })),
         })),
     };
   });

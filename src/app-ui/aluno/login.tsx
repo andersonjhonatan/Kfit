@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Lock, MessageCircle, ShieldCheck } from 'lucide-react';
-import { api, ApiErr, Btn, DemoWhatsApp, ErrorText, Field, inputCls, passwordRules, phoneMask, Rules } from '../kit';
+import { Lock, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { api, ApiErr, Btn, DemoWhatsApp, ErrorText, Field, IconInput, inputCls, PasswordInput, passwordRules, phoneMask, pillCls, pillGlow, Rules } from '../kit';
 import { Badge, type Brand } from './app';
+import { AuthLayout } from '../gym-art';
+import { CoBrand } from '../brand';
 
 type Step = 'phone' | 'code' | 'password' | 'create' | 'blocked';
 
@@ -45,35 +47,67 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
     setStep('code');
   };
 
-  const Hero = ({ icon, title, sub }: { icon: 'brand' | 'chat' | 'shield' | 'lock'; title: string; sub: string }) => (
-    <div className="flex flex-col items-center gap-2.5 text-center">
+  const Hero = ({ icon, title, sub, mobileHidden }: { icon: 'brand' | 'chat' | 'shield' | 'lock'; title: string; sub: string; mobileHidden?: boolean }) => (
+    <div className={`${mobileHidden ? 'hidden lg:flex' : 'flex'} flex-col items-center gap-1.5 text-center lg:items-start lg:gap-2 lg:text-left`}>
       {icon === 'brand' ? (
-        <Badge brand={brand} size={68} />
+        <span className="hidden lg:block">
+          <Badge brand={brand} size={52} />
+        </span>
       ) : (
-        <span className="grid h-16 w-16 place-items-center rounded-[20px] bg-[var(--tc)]/15 text-[var(--tcL)]">
-          {icon === 'chat' ? <MessageCircle className="h-8 w-8" /> : icon === 'shield' ? <ShieldCheck className="h-8 w-8" /> : <Lock className="h-8 w-8" />}
+        <span className="hidden h-12 w-12 place-items-center rounded-2xl bg-[var(--tc)]/15 text-[var(--tcL)] ring-1 ring-[var(--tc2)]/30 lg:grid">
+          {icon === 'chat' ? <MessageCircle className="h-6 w-6" /> : icon === 'shield' ? <ShieldCheck className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
         </span>
       )}
-      <h1 className="kx mt-1 text-[26px]">{title}</h1>
-      <p className="max-w-[330px] text-sm leading-relaxed text-[#A1A1AA]">{sub}</p>
+      <h1 className="kx text-[21px] leading-tight lg:mt-2 lg:text-[28px]">{title}</h1>
+      <p className="max-w-[320px] text-[13px] leading-relaxed text-[#A1A1AA] lg:max-w-none lg:text-sm">{sub}</p>
     </div>
   );
 
+  const top = <CoBrand brand={brand} size={44} showName={false} logoClass="h-9 w-auto" />;
+
   const shell = (children: React.ReactNode) => (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col gap-5 px-5 pb-8 pt-8">
-      {demo && step === 'code' && <DemoWhatsApp from={brand.name} text={demo} />}
+    <AuthLayout
+      variant="aluno"
+      top={top}
+      title={
+        <>
+          Bora
+          <br />
+          <span className="text-[var(--tc2)]">treinar!</span>
+        </>
+      }
+      mobileTop={
+        <div className="flex flex-col items-center gap-3">
+          <CoBrand brand={brand} size={62} showName={false} logoClass="h-12 w-auto" />
+          <p className="kx max-w-[300px] truncate text-[18px]">{brand.name}</p>
+        </div>
+      }
+      footer={
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#71717A]">
+          <ShieldCheck className="h-3.5 w-3.5" /> Só você vê seus treinos e suas medidas
+        </p>
+      }
+      sub={`Seu treino do dia, a carga de cada série, sua evolução e seus horários com o ${brand.name}. Tudo no celular ou no computador.`}
+      notice={demo && step === 'code' ? <DemoWhatsApp from={brand.name} text={demo} /> : undefined}
+    >
       {children}
-    </div>
+    </AuthLayout>
   );
 
   if (step === 'phone')
     return shell(
       <form
-        className="mt-6 flex flex-col gap-4"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
-            const r = await api<{ step: string; firstName?: string; phoneMask?: string; demoText?: string; purpose?: 'first' }>(`${base}/inicio`, 'POST', { phone });
+            const r = await api<{
+              step: string;
+              firstName?: string;
+              phoneMask?: string;
+              demoText?: string;
+              purpose?: 'first';
+            }>(`${base}/inicio`, 'POST', { phone });
             if (r.step === 'code') gotCode(r);
             else {
               setFirst(r.firstName ?? '');
@@ -83,17 +117,13 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
           });
         }}
       >
-        <Hero icon="brand" title="Entrar no app" sub={`Treinos do ${brand.name}. Digite o número de WhatsApp que você passou para o seu personal.`} />
-        <Field label="Seu WhatsApp">
-          <input className={inputCls} inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(phoneMask(e.target.value))} placeholder="(87) 9 0000-0000" />
-        </Field>
+        <Hero mobileHidden icon="brand" title="Entrar no app" sub={`Treinos do ${brand.name}. Digite o número de WhatsApp que você passou para o seu personal.`} />
+        <IconInput icon={Phone} aria-label="Seu WhatsApp" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(phoneMask(e.target.value))} placeholder="Seu WhatsApp" />
         <ErrorText>{err}</ErrorText>
-        <Btn type="submit" busy={busy} disabled={phone.replace(/\D/g, '').length < 10} className="h-14 text-base">
+        <Btn type="submit" busy={busy} disabled={phone.replace(/\D/g, '').length < 10} className={`mt-1 ${pillCls} ${pillGlow}`}>
           Continuar
         </Btn>
-        <p className="mt-auto rounded-2xl bg-[#141418] p-3.5 text-xs leading-relaxed text-[#A1A1AA]">
-          Primeira vez? Vamos mandar um código no seu WhatsApp para confirmar que o número é seu.
-        </p>
+        <p className="text-center text-[12px] leading-relaxed text-[#8B8B96]">Primeira vez? Chega um código no seu WhatsApp para você criar a senha.</p>
       </form>,
     );
 
@@ -104,7 +134,11 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
-            const r = await api<{ ticket: string }>(`${base}/codigo`, 'POST', { phone, code, purpose });
+            const r = await api<{ ticket: string }>(`${base}/codigo`, 'POST', {
+              phone,
+              code,
+              purpose,
+            });
             setTicket(r.ticket);
             setP1('');
             setP2('');
@@ -115,7 +149,7 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
         <Hero icon="chat" title="Digite o código" sub={`Mandamos 6 números no WhatsApp ${mask}.`} />
         <Field label="Código de 6 números">
           <input
-            className={`${inputCls} h-16 text-center text-[26px] font-bold tracking-[0.5em]`}
+            className={`${inputCls} h-16 rounded-2xl bg-white/[0.04] text-center text-[26px] font-bold tracking-[0.5em]`}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
@@ -124,7 +158,7 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
           />
         </Field>
         <ErrorText>{err}</ErrorText>
-        <Btn type="submit" busy={busy} disabled={code.length !== 6} className="h-14 text-base">
+        <Btn type="submit" busy={busy} disabled={code.length !== 6} className={`${pillCls} ${pillGlow}`}>
           Confirmar
         </Btn>
         <button
@@ -154,15 +188,11 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
         }}
       >
         <Hero icon="shield" title={purpose === 'reset' ? 'Crie uma senha nova' : 'Crie sua senha'} sub="Daqui pra frente você entra só com o telefone e essa senha." />
-        <Field label="Senha">
-          <input className={inputCls} type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
-        </Field>
-        <Field label="Repita a senha">
-          <input className={inputCls} type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
-        </Field>
+        <PasswordInput aria-label="Senha" placeholder="Senha" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
+        <PasswordInput aria-label="Repita a senha" placeholder="Repita a senha" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
         <Rules items={rules} />
         <ErrorText>{err}</ErrorText>
-        <Btn type="submit" busy={busy} disabled={!rules.every((r) => r.ok)} className="h-14 text-base">
+        <Btn type="submit" busy={busy} disabled={!rules.every((r) => r.ok)} className={`${pillCls} ${pillGlow}`}>
           Criar senha e entrar
         </Btn>
         <p className="rounded-2xl bg-[#141418] p-3.5 text-xs leading-relaxed text-[#A1A1AA]">A senha é guardada embaralhada. Nem o personal nem a TresK conseguem ver.</p>
@@ -172,9 +202,9 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
 
   if (step === 'blocked')
     return shell(
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <Hero icon="lock" title="Login travado por 15 minutos" sub="Erraram a senha 5 vezes. Para proteger seus dados, ninguém entra agora. Se foi você, recupere pelo WhatsApp." />
-        <Btn className="h-14 text-base" busy={busy} onClick={() => run(async () => gotCode(await api(`${base}/esqueci`, 'POST', { phone })))}>
+        <Btn className={`${pillCls} ${pillGlow}`} busy={busy} onClick={() => run(async () => gotCode(await api(`${base}/esqueci`, 'POST', { phone })))}>
           Recuperar pelo WhatsApp
         </Btn>
         <button type="button" className="mx-auto min-h-10 text-sm text-[#A1A1AA]" onClick={() => (setErr(''), setStep('phone'))}>
@@ -186,7 +216,7 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
   // password
   return shell(
     <form
-      className="mt-6 flex flex-col gap-4"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -196,16 +226,18 @@ export function StudentLogin({ slug, brand, onDone, initialError }: { slug: stri
       }}
     >
       <Hero icon="brand" title={`Oi, ${first}!`} sub="Digite sua senha para entrar." />
-      <Field label="Senha">
-        <input className={inputCls} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
-      </Field>
-      <ErrorText>{err}</ErrorText>
-      <Btn type="submit" busy={busy} disabled={!pw} className="h-14 text-base">
-        Entrar
-      </Btn>
-      <button type="button" className="mx-auto min-h-10 text-sm font-semibold text-[var(--tcL)]" onClick={() => run(async () => gotCode(await api(`${base}/esqueci`, 'POST', { phone })))}>
+      <PasswordInput aria-label="Senha" placeholder="Senha" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <button
+        type="button"
+        className="-mt-1 self-end text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--tcL)] hover:text-white"
+        onClick={() => run(async () => gotCode(await api(`${base}/esqueci`, 'POST', { phone })))}
+      >
         Esqueci minha senha
       </button>
+      <ErrorText>{err}</ErrorText>
+      <Btn type="submit" busy={busy} disabled={!pw} className={`mt-2 ${pillCls} ${pillGlow}`}>
+        Entrar
+      </Btn>
       <button type="button" className="mx-auto min-h-10 text-sm text-[#A1A1AA]" onClick={() => (setErr(''), setStep('phone'))}>
         Não é você? Trocar número
       </button>

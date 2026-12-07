@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronLeft, Lock, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { VideoPlayer } from '../video';
 import { ago, api, ApiErr, brl, Btn, Card, Chip, ddmm, ErrorText, Eyebrow, Field, inputCls, kg, MONTHS, Sheet, Spinner, useData, useToast } from '../kit';
 import { initials } from './alunos';
 import type { Nav } from './painel';
@@ -15,14 +16,51 @@ type Item = {
   targetKg: number | null;
   restSec: number;
   notes: string;
-  last: { sets: { kg: number | null; reps: number | null }[]; pse: number | null; verdict: string } | null;
+  videoUrl: string;
+  last: {
+    sets: { kg: number | null; reps: number | null }[];
+    pse: number | null;
+    verdict: string;
+  } | null;
 };
-type Workout = { id: string; name: string; lastDay: string | null; items: Item[] };
+type Workout = {
+  id: string;
+  name: string;
+  lastDay: string | null;
+  items: Item[];
+};
 type Detail = {
-  student: { id: string; name: string; phone: string; goal: string; days: string; planName: string; priceCents: number; dueDay: number; status: string; access: string; passwordSetAt: string | null; lastAccessAt: string | null; heightCm: number | null };
+  student: {
+    id: string;
+    name: string;
+    phone: string;
+    goal: string;
+    days: string;
+    planName: string;
+    priceCents: number;
+    dueDay: number;
+    status: string;
+    access: string;
+    passwordSetAt: string | null;
+    lastAccessAt: string | null;
+    heightCm: number | null;
+  };
   workouts: Workout[];
-  assessments: { id: string; day: string; weightKg: number; bodyFatPct: number | null; heightCm: number | null; measures: Record<string, number> }[];
-  payments: { id: string; period: string; dueDate: string; amountCents: number; status: string }[];
+  assessments: {
+    id: string;
+    day: string;
+    weightKg: number;
+    bodyFatPct: number | null;
+    heightCm: number | null;
+    measures: Record<string, number>;
+  }[];
+  payments: {
+    id: string;
+    period: string;
+    dueDate: string;
+    amountCents: number;
+    status: string;
+  }[];
   note: { text: string; reaction: string | null; at: string } | null;
 };
 
@@ -53,71 +91,122 @@ export function AlunoDetalhe({ nav, id }: { nav: Nav; id: string }) {
       <button type="button" onClick={() => nav.go('alunos')} className="flex min-h-9 w-fit items-center gap-1 text-[13px] text-[#A1A1AA]">
         <ChevronLeft className="h-4 w-4" /> Alunos
       </button>
-      <div className="flex items-center gap-3">
-        <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-[var(--tc)]/20 text-lg font-bold text-[var(--tcL)]">{initials(s.name)}</span>
-        <div className="min-w-0 flex-1">
-          <h1 className="kx truncate text-[24px]">{s.name}</h1>
-          <p className="truncate text-[13px] text-[#A1A1AA]">
-            {s.goal || 'Sem objetivo'}
-            {s.days ? ` · ${s.days}` : ''}
-          </p>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-center lg:gap-6">
+        <div className="flex items-center gap-3 lg:rounded-[24px] lg:bg-[#111115] lg:p-6">
+          <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-[var(--tc)]/20 text-lg font-bold text-[var(--tcL)]">{initials(s.name)}</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="kx truncate text-[24px]">{s.name}</h1>
+            <p className="truncate text-[13px] text-[#A1A1AA]">
+              {s.goal || 'Sem objetivo'}
+              {s.days ? ` · ${s.days}` : ''}
+            </p>
+          </div>
+          <a
+            href={`https://wa.me/55${s.phone}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Conversar no WhatsApp"
+            className="grid h-11 w-11 place-items-center rounded-full bg-emerald-500/15 text-emerald-300"
+          >
+            <MessageCircle className="h-5 w-5" />
+          </a>
         </div>
-        <a href={`https://wa.me/55${s.phone}`} target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp" className="grid h-11 w-11 place-items-center rounded-full bg-emerald-500/15 text-emerald-300">
-          <MessageCircle className="h-5 w-5" />
-        </a>
+
+        <Card className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-[13px] font-semibold">
+              <Lock className="h-4 w-4 text-[var(--tcL)]" /> Acesso ao app
+            </span>
+            <Chip kind={s.access === 'ativo' ? 'ok' : s.access === 'pausado' ? 'late' : 'mute'}>
+              {s.access === 'ativo' ? 'Ativo' : s.access === 'pausado' ? 'Pausado' : 'Primeiro acesso pendente'}
+            </Chip>
+          </div>
+          <p className="text-xs leading-snug text-[#A1A1AA]">
+            {s.access === 'ativo'
+              ? `Senha criada · último acesso ${ago(s.lastAccessAt)}`
+              : s.access === 'pausado'
+                ? 'Não consegue entrar no app até você liberar.'
+                : 'Ainda não entrou. No primeiro acesso, recebe um código no WhatsApp e cria a senha.'}
+          </p>
+          <div className="flex gap-2">
+            {s.access === 'ativo' && (
+              <Btn
+                kind="ghost"
+                className="min-h-9 flex-1 text-xs"
+                onClick={() =>
+                  call(
+                    () =>
+                      api(`/api/p/alunos/${id}/acesso`, 'POST', {
+                        action: 'zerar',
+                      }),
+                    `Senha zerada. No próximo acesso ${s.name.split(' ')[0]} recebe um código.`,
+                  )
+                }
+              >
+                Zerar senha
+              </Btn>
+            )}
+            {s.access === 'pendente' && (
+              <Btn
+                kind="ghost"
+                className="min-h-9 flex-1 text-xs"
+                onClick={() =>
+                  window.open(
+                    `https://wa.me/55${s.phone}?text=${encodeURIComponent(`Oi, ${s.name.split(' ')[0]}! Seu app de treino: ${location.origin}/a/${nav.me.studio.slug}\nEntre com este número. Na primeira vez chega um código para criar a sua senha.`)}`,
+                    '_blank',
+                  )
+                }
+              >
+                Reenviar convite
+              </Btn>
+            )}
+            {s.access === 'pausado' ? (
+              <Btn
+                kind="ghost"
+                className="min-h-9 flex-1 text-xs"
+                onClick={() =>
+                  call(
+                    () =>
+                      api(`/api/p/alunos/${id}/acesso`, 'POST', {
+                        action: 'liberar',
+                      }),
+                    'Acesso liberado',
+                  )
+                }
+              >
+                Liberar acesso
+              </Btn>
+            ) : (
+              <Btn
+                kind="danger"
+                className="min-h-9 flex-1 text-xs"
+                onClick={() =>
+                  call(
+                    () =>
+                      api(`/api/p/alunos/${id}/acesso`, 'POST', {
+                        action: 'pausar',
+                      }),
+                    `Acesso pausado. ${s.name.split(' ')[0]} foi desconectado(a).`,
+                  )
+                }
+              >
+                Pausar acesso
+              </Btn>
+            )}
+          </div>
+        </Card>
       </div>
 
-      <Card className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-[13px] font-semibold">
-            <Lock className="h-4 w-4 text-[var(--tcL)]" /> Acesso ao app
-          </span>
-          <Chip kind={s.access === 'ativo' ? 'ok' : s.access === 'pausado' ? 'late' : 'mute'}>
-            {s.access === 'ativo' ? 'Ativo' : s.access === 'pausado' ? 'Pausado' : 'Primeiro acesso pendente'}
-          </Chip>
-        </div>
-        <p className="text-xs leading-snug text-[#A1A1AA]">
-          {s.access === 'ativo'
-            ? `Senha criada · último acesso ${ago(s.lastAccessAt)}`
-            : s.access === 'pausado'
-              ? 'Não consegue entrar no app até você liberar.'
-              : 'Ainda não entrou. No primeiro acesso, recebe um código no WhatsApp e cria a senha.'}
-        </p>
-        <div className="flex gap-2">
-          {s.access === 'ativo' && (
-            <Btn kind="ghost" className="min-h-9 flex-1 text-xs" onClick={() => call(() => api(`/api/p/alunos/${id}/acesso`, 'POST', { action: 'zerar' }), `Senha zerada. No próximo acesso ${s.name.split(' ')[0]} recebe um código.`)}>
-              Zerar senha
-            </Btn>
-          )}
-          {s.access === 'pendente' && (
-            <Btn
-              kind="ghost"
-              className="min-h-9 flex-1 text-xs"
-              onClick={() =>
-                window.open(
-                  `https://wa.me/55${s.phone}?text=${encodeURIComponent(`Oi, ${s.name.split(' ')[0]}! Seu app de treino: ${location.origin}/a/${nav.me.studio.slug}\nEntre com este número. Na primeira vez chega um código para criar a sua senha.`)}`,
-                  '_blank',
-                )
-              }
-            >
-              Reenviar convite
-            </Btn>
-          )}
-          {s.access === 'pausado' ? (
-            <Btn kind="ghost" className="min-h-9 flex-1 text-xs" onClick={() => call(() => api(`/api/p/alunos/${id}/acesso`, 'POST', { action: 'liberar' }), 'Acesso liberado')}>
-              Liberar acesso
-            </Btn>
-          ) : (
-            <Btn kind="danger" className="min-h-9 flex-1 text-xs" onClick={() => call(() => api(`/api/p/alunos/${id}/acesso`, 'POST', { action: 'pausar' }), `Acesso pausado. ${s.name.split(' ')[0]} foi desconectado(a).`)}>
-              Pausar acesso
-            </Btn>
-          )}
-        </div>
-      </Card>
-
-      <div role="tablist" className="grid grid-cols-4 gap-1 rounded-2xl bg-[#141418] p-1">
+      <div role="tablist" className="grid grid-cols-4 gap-1 rounded-2xl bg-[#141418] p-1 lg:max-w-[600px]">
         {TABS.map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`min-h-10 rounded-xl text-[13px] font-semibold ${tab === t ? 'bg-[var(--tc)] text-white' : 'text-[#A1A1AA]'}`}>
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={`min-h-10 rounded-xl text-[13px] font-semibold ${tab === t ? 'bg-[var(--tc)] text-white' : 'text-[#A1A1AA]'}`}
+          >
             {t}
           </button>
         ))}
@@ -158,41 +247,55 @@ function Treinos({ nav, data, reload }: TabProps) {
   return (
     <>
       {data.workouts.length === 0 && <p className="py-4 text-center text-sm text-[#A1A1AA]">Ainda sem treino. Crie o primeiro.</p>}
-      {data.workouts.map((w) => (
-        <Card key={w.id} className="flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="kx text-lg">{w.name}</p>
-              <p className="text-xs text-[#71717A]">{w.lastDay ? `Último treino ${ddmm(w.lastDay)}` : 'Ainda não treinou'}</p>
-            </div>
-            <button type="button" aria-label="Renomear treino" onClick={() => (setRename(w), setWName(w.name))} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06]">
-              <Pencil className="h-4 w-4" />
-            </button>
-          </div>
-          {w.items.map((it) => (
-            <button key={it.id} type="button" onClick={() => setEdit(it)} className="flex flex-col gap-1.5 rounded-2xl bg-[#1B1B21] p-3 text-left">
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-sm font-semibold">{it.name}</span>
-                {it.last && <Chip kind={it.last.verdict === 'abaixo' ? 'late' : it.last.verdict === 'acima' ? 'ok' : 'info'}>{it.last.verdict === 'na meta' ? 'Na meta' : it.last.verdict === 'abaixo' ? 'Abaixo da meta' : 'Acima da meta'}</Chip>}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+        {data.workouts.map((w) => (
+          <Card key={w.id} className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="kx text-lg">{w.name}</p>
+                <p className="text-xs text-[#71717A]">{w.lastDay ? `Último treino ${ddmm(w.lastDay)}` : 'Ainda não treinou'}</p>
               </div>
-              <span className="text-xs text-[#D4D4D8]">
-                Meta: <b>{it.sets} × {it.reps}</b>
-                {it.targetKg !== null ? ` · ${kg(it.targetKg)}` : ''} · descanso {it.restSec}s
-              </span>
-              {it.last && (
-                <span className="text-xs text-[#A1A1AA]">
-                  Fez: {it.last.sets.map((x) => (x.kg === null ? `${x.reps ?? '–'} reps` : `${String(x.kg).replace('.', ',')}×${x.reps ?? '–'}`)).join(' · ')}
-                  {it.last.pse !== null ? ` · PSE ${it.last.pse}` : ''}
+              <button type="button" aria-label="Renomear treino" onClick={() => (setRename(w), setWName(w.name))} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06]">
+                <Pencil className="h-4 w-4" />
+              </button>
+            </div>
+            {w.items.map((it) => (
+              <button key={it.id} type="button" onClick={() => setEdit(it)} className="flex flex-col gap-1.5 rounded-2xl bg-[#1B1B21] p-3 text-left">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-semibold">{it.name}</span>
+                  {it.last && (
+                    <Chip kind={it.last.verdict === 'abaixo' ? 'late' : it.last.verdict === 'acima' ? 'ok' : 'info'}>
+                      {it.last.verdict === 'na meta' ? 'Na meta' : it.last.verdict === 'abaixo' ? 'Abaixo da meta' : 'Acima da meta'}
+                    </Chip>
+                  )}
+                </div>
+                <span className="text-xs text-[#D4D4D8]">
+                  Meta:{' '}
+                  <b>
+                    {it.sets} × {it.reps}
+                  </b>
+                  {it.targetKg !== null ? ` · ${kg(it.targetKg)}` : ''} · descanso {it.restSec}s
                 </span>
-              )}
-            </button>
-          ))}
-          <Btn kind="soft" onClick={() => setAddTo(w.id)}>
-            <Plus className="h-4 w-4" /> Adicionar exercício
-          </Btn>
-        </Card>
-      ))}
-      <Btn kind="ghost" onClick={() => (setNewW(true), setWName(''))}>
+                {it.videoUrl ? (
+                  <span className="text-[11px] font-semibold text-[var(--tcL)]">▶ com vídeo</span>
+                ) : (
+                  <span className="text-[11px] text-[#71717A]">sem vídeo · toque para colocar</span>
+                )}
+                {it.last && (
+                  <span className="text-xs text-[#A1A1AA]">
+                    Fez: {it.last.sets.map((x) => (x.kg === null ? `${x.reps ?? '–'} reps` : `${String(x.kg).replace('.', ',')}×${x.reps ?? '–'}`)).join(' · ')}
+                    {it.last.pse !== null ? ` · PSE ${it.last.pse}` : ''}
+                  </span>
+                )}
+              </button>
+            ))}
+            <Btn kind="soft" onClick={() => setAddTo(w.id)}>
+              <Plus className="h-4 w-4" /> Adicionar exercício
+            </Btn>
+          </Card>
+        ))}
+      </div>
+      <Btn kind="ghost" className="lg:w-fit lg:px-6" onClick={() => (setNewW(true), setWName(''))}>
         <Plus className="h-4 w-4" /> Novo treino
       </Btn>
 
@@ -201,7 +304,19 @@ function Treinos({ nav, data, reload }: TabProps) {
           <Field label="Nome do treino">
             <input className={inputCls} value={wName} onChange={(e) => setWName(e.target.value)} placeholder="Ex.: Treino A · Inferiores" />
           </Field>
-          <Btn className="h-12" disabled={wName.trim().length < 2} onClick={async () => (await call(() => api(`/api/p/alunos/${data.student.id}/treinos`, 'POST', { name: wName }), 'Treino criado')) && setNewW(false)}>
+          <Btn
+            className="h-12"
+            disabled={wName.trim().length < 2}
+            onClick={async () =>
+              (await call(
+                () =>
+                  api(`/api/p/alunos/${data.student.id}/treinos`, 'POST', {
+                    name: wName,
+                  }),
+                'Treino criado',
+              )) && setNewW(false)
+            }
+          >
             Criar treino
           </Btn>
         </div>
@@ -213,7 +328,18 @@ function Treinos({ nav, data, reload }: TabProps) {
             <Field label="Nome">
               <input className={inputCls} value={wName} onChange={(e) => setWName(e.target.value)} />
             </Field>
-            <Btn className="h-12" onClick={async () => (await call(() => api(`/api/p/treinos/${rename.id}`, 'PATCH', { name: wName }), 'Treino renomeado')) && setRename(null)}>
+            <Btn
+              className="h-12"
+              onClick={async () =>
+                (await call(
+                  () =>
+                    api(`/api/p/treinos/${rename.id}`, 'PATCH', {
+                      name: wName,
+                    }),
+                  'Treino renomeado',
+                )) && setRename(null)
+              }
+            >
               Salvar
             </Btn>
             <Btn kind="danger" onClick={async () => (await call(() => api(`/api/p/treinos/${rename.id}`, 'DELETE'), 'Treino arquivado. O histórico continua salvo.')) && setRename(null)}>
@@ -230,11 +356,19 @@ function Treinos({ nav, data, reload }: TabProps) {
 }
 
 function ItemSheet({ item, onClose, call }: { item: Item | null; onClose: () => void; call: (fn: () => Promise<unknown>, msg: string) => Promise<boolean> }) {
-  const [f, setF] = useState({ sets: '', reps: '', kg: '', rest: '' });
+  const [f, setF] = useState({ sets: '', reps: '', kg: '', rest: '', video: '' });
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [loaded, setLoaded] = useState<string | null>(null);
   if (item && loaded !== item.id) {
     setLoaded(item.id);
-    setF({ sets: String(item.sets), reps: item.reps, kg: item.targetKg === null ? '' : String(item.targetKg).replace('.', ','), rest: String(item.restSec) });
+    setF({
+      sets: String(item.sets),
+      reps: item.reps,
+      kg: item.targetKg === null ? '' : String(item.targetKg).replace('.', ','),
+      rest: String(item.restSec),
+      video: item.videoUrl ?? '',
+    });
+    setPreviewOpen(false);
   }
   return (
     <Sheet open={!!item} onClose={() => (setLoaded(null), onClose())} title={item?.name ?? ''}>
@@ -243,7 +377,17 @@ function ItemSheet({ item, onClose, call }: { item: Item | null; onClose: () => 
           <p className="text-[13px] leading-snug text-[#A1A1AA]">A meta de carga aparece para o aluno. O que ele anotar fica comparado com a meta.</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Séries">
-              <input className={inputCls} inputMode="numeric" value={f.sets} onChange={(e) => setF({ ...f, sets: e.target.value.replace(/\D/g, '').slice(0, 2) })} />
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                value={f.sets}
+                onChange={(e) =>
+                  setF({
+                    ...f,
+                    sets: e.target.value.replace(/\D/g, '').slice(0, 2),
+                  })
+                }
+              />
             </Field>
             <Field label="Repetições">
               <input className={inputCls} value={f.reps} onChange={(e) => setF({ ...f, reps: e.target.value.slice(0, 12) })} />
@@ -252,14 +396,42 @@ function ItemSheet({ item, onClose, call }: { item: Item | null; onClose: () => 
               <input className={inputCls} inputMode="decimal" value={f.kg} placeholder="sem carga" onChange={(e) => setF({ ...f, kg: e.target.value.replace(/[^\d,]/g, '') })} />
             </Field>
             <Field label="Descanso (s)">
-              <input className={inputCls} inputMode="numeric" value={f.rest} onChange={(e) => setF({ ...f, rest: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                value={f.rest}
+                onChange={(e) =>
+                  setF({
+                    ...f,
+                    rest: e.target.value.replace(/\D/g, '').slice(0, 3),
+                  })
+                }
+              />
             </Field>
           </div>
+          <Field label="Vídeo do exercício" hint="Cole o link do seu vídeo: YouTube, Instagram, Google Drive ou arquivo .mp4. O aluno assiste no app.">
+            <input className={inputCls} inputMode="url" value={f.video} placeholder="https://youtube.com/shorts/…" onChange={(e) => setF({ ...f, video: e.target.value.trim().slice(0, 400) })} />
+          </Field>
+          {f.video && (
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => setPreviewOpen(!previewOpen)} className="w-fit text-[13px] font-semibold text-[var(--tcL)]">
+                {previewOpen ? 'Esconder prévia' : 'Ver como o aluno vê'}
+              </button>
+              {previewOpen && <VideoPlayer url={f.video} />}
+            </div>
+          )}
           <Btn
             className="h-12"
             onClick={async () =>
               (await call(
-                () => api(`/api/p/itens/${item.id}`, 'PATCH', { sets: Number(f.sets), reps: f.reps, targetKg: f.kg ? Number(f.kg.replace(',', '.')) : null, restSec: Number(f.rest || 0) }),
+                () =>
+                  api(`/api/p/itens/${item.id}`, 'PATCH', {
+                    videoUrl: f.video,
+                    sets: Number(f.sets),
+                    reps: f.reps,
+                    targetKg: f.kg ? Number(f.kg.replace(',', '.')) : null,
+                    restSec: Number(f.rest || 0),
+                  }),
                 'Meta atualizada',
               )) && (setLoaded(null), onClose())
             }
@@ -276,7 +448,9 @@ function ItemSheet({ item, onClose, call }: { item: Item | null; onClose: () => 
 }
 
 function AddExercise({ workoutId, onClose, call, nav }: { workoutId: string | null; onClose: () => void; call: (fn: () => Promise<unknown>, msg: string) => Promise<boolean>; nav: Nav }) {
-  const { data } = useData<{ exercises: { id: string; name: string; muscle: string }[] }>(workoutId ? '/api/p/exercicios' : null, nav.auth);
+  const { data } = useData<{
+    exercises: { id: string; name: string; muscle: string }[];
+  }>(workoutId ? '/api/p/exercicios' : null, nav.auth);
   const [q, setQ] = useState('');
   const [pick, setPick] = useState<{ id: string; name: string } | null>(null);
   const [f, setF] = useState({ sets: '3', reps: '10', kg: '', rest: '60' });
@@ -309,7 +483,17 @@ function AddExercise({ workoutId, onClose, call, nav }: { workoutId: string | nu
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Séries">
-              <input className={inputCls} inputMode="numeric" value={f.sets} onChange={(e) => setF({ ...f, sets: e.target.value.replace(/\D/g, '').slice(0, 2) })} />
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                value={f.sets}
+                onChange={(e) =>
+                  setF({
+                    ...f,
+                    sets: e.target.value.replace(/\D/g, '').slice(0, 2),
+                  })
+                }
+              />
             </Field>
             <Field label="Repetições">
               <input className={inputCls} value={f.reps} onChange={(e) => setF({ ...f, reps: e.target.value.slice(0, 12) })} />
@@ -318,14 +502,31 @@ function AddExercise({ workoutId, onClose, call, nav }: { workoutId: string | nu
               <input className={inputCls} inputMode="decimal" value={f.kg} placeholder="sem carga" onChange={(e) => setF({ ...f, kg: e.target.value.replace(/[^\d,]/g, '') })} />
             </Field>
             <Field label="Descanso (s)">
-              <input className={inputCls} inputMode="numeric" value={f.rest} onChange={(e) => setF({ ...f, rest: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                value={f.rest}
+                onChange={(e) =>
+                  setF({
+                    ...f,
+                    rest: e.target.value.replace(/\D/g, '').slice(0, 3),
+                  })
+                }
+              />
             </Field>
           </div>
           <Btn
             className="h-12"
             onClick={async () =>
               (await call(
-                () => api(`/api/p/treinos/${workoutId}/itens`, 'POST', { exerciseId: pick.id, sets: Number(f.sets || 3), reps: f.reps || '10', targetKg: f.kg ? Number(f.kg.replace(',', '.')) : null, restSec: Number(f.rest || 0) }),
+                () =>
+                  api(`/api/p/treinos/${workoutId}/itens`, 'POST', {
+                    exerciseId: pick.id,
+                    sets: Number(f.sets || 3),
+                    reps: f.reps || '10',
+                    targetKg: f.kg ? Number(f.kg.replace(',', '.')) : null,
+                    restSec: Number(f.rest || 0),
+                  }),
                 'Exercício adicionado',
               )) && close()
             }
@@ -371,7 +572,12 @@ function Avaliacoes({ nav, data, reload }: TabProps) {
       const n = (k: string) => (f[k] ? Number(f[k].replace(',', '.')) : undefined);
       const measures: Record<string, number> = {};
       for (const [k] of MEASURES) if (n(k) !== undefined) measures[k] = n(k)!;
-      await api(`/api/p/alunos/${data.student.id}/avaliacoes`, 'POST', { weightKg: n('peso'), bodyFatPct: n('gordura') ?? null, heightCm: n('altura') ?? null, measures });
+      await api(`/api/p/alunos/${data.student.id}/avaliacoes`, 'POST', {
+        weightKg: n('peso'),
+        bodyFatPct: n('gordura') ?? null,
+        heightCm: n('altura') ?? null,
+        measures,
+      });
       toast('Avaliação salva');
       setOpen(false);
       setF({});
@@ -391,22 +597,30 @@ function Avaliacoes({ nav, data, reload }: TabProps) {
 
   return (
     <>
-      <Btn className="h-12" onClick={() => setOpen(true)}>
+      <Btn className="h-12 lg:w-fit lg:px-6" onClick={() => setOpen(true)}>
         <Plus className="h-4 w-4" /> Nova avaliação
       </Btn>
       {!last && <p className="py-4 text-center text-sm text-[#A1A1AA]">Nenhuma avaliação ainda.</p>}
       {last && (
-        <>
-          <Card className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+          <Card className="flex flex-col gap-3 lg:row-span-2">
             <div className="flex items-baseline justify-between">
               <Eyebrow>Última avaliação</Eyebrow>
               <span className="text-xs text-[#71717A]">{ddmm(last.day)}</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[
-                ['Peso', `${String(last.weightKg).replace('.', ',')} kg`, first !== last ? `${last.weightKg - first.weightKg > 0 ? '+' : ''}${(last.weightKg - first.weightKg).toFixed(1).replace('.', ',')} kg` : ''],
+                [
+                  'Peso',
+                  `${String(last.weightKg).replace('.', ',')} kg`,
+                  first !== last ? `${last.weightKg - first.weightKg > 0 ? '+' : ''}${(last.weightKg - first.weightKg).toFixed(1).replace('.', ',')} kg` : '',
+                ],
                 ['IMC', imc ? imc.toFixed(1).replace('.', ',') : '–', ''],
-                ['Gordura', last.bodyFatPct !== null ? `${String(last.bodyFatPct).replace('.', ',')}%` : '–', first.bodyFatPct !== null && last.bodyFatPct !== null && first !== last ? `${(last.bodyFatPct - first.bodyFatPct).toFixed(1).replace('.', ',')} p.p.` : ''],
+                [
+                  'Gordura',
+                  last.bodyFatPct !== null ? `${String(last.bodyFatPct).replace('.', ',')}%` : '–',
+                  first.bodyFatPct !== null && last.bodyFatPct !== null && first !== last ? `${(last.bodyFatPct - first.bodyFatPct).toFixed(1).replace('.', ',')} p.p.` : '',
+                ],
               ].map(([l, v, d]) => (
                 <div key={l} className="rounded-xl bg-[#1B1B21] p-3">
                   <p className="text-[11px] text-[#A1A1AA]">{l}</p>
@@ -433,7 +647,9 @@ function Avaliacoes({ nav, data, reload }: TabProps) {
                   <span className="text-sm">{l}</span>
                   <span className="flex items-baseline gap-3">
                     <b className="text-sm">{String(last.measures[k]).replace('.', ',')}</b>
-                    <span className={`w-12 text-right text-xs font-semibold ${d && d > 0 ? 'text-amber-200' : 'text-emerald-300'}`}>{d ? `${d > 0 ? '+' : ''}${d.toFixed(1).replace('.', ',')}` : ''}</span>
+                    <span className={`w-12 text-right text-xs font-semibold ${d && d > 0 ? 'text-amber-200' : 'text-emerald-300'}`}>
+                      {d ? `${d > 0 ? '+' : ''}${d.toFixed(1).replace('.', ',')}` : ''}
+                    </span>
                   </span>
                 </div>
               );
@@ -447,12 +663,13 @@ function Avaliacoes({ nav, data, reload }: TabProps) {
                   {Number(a.day.slice(8, 10))} {MONTHS[Number(a.day.slice(5, 7)) - 1]} {a.day.slice(0, 4)}
                 </span>
                 <span>
-                  {String(a.weightKg).replace('.', ',')} kg{a.bodyFatPct !== null ? ` · ${String(a.bodyFatPct).replace('.', ',')}%` : ''}
+                  {String(a.weightKg).replace('.', ',')} kg
+                  {a.bodyFatPct !== null ? ` · ${String(a.bodyFatPct).replace('.', ',')}%` : ''}
                 </span>
               </div>
             ))}
           </Card>
-        </>
+        </div>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Nova avaliação">
         <div className="flex flex-col gap-4">
@@ -566,7 +783,9 @@ function Recado({ nav, data, reload }: TabProps) {
         onClick={async () => {
           setBusy(true);
           try {
-            await api(`/api/p/alunos/${data.student.id}/recado`, 'POST', { text });
+            await api(`/api/p/alunos/${data.student.id}/recado`, 'POST', {
+              text,
+            });
             setText('');
             toast('Recado enviado para o app');
             reload();

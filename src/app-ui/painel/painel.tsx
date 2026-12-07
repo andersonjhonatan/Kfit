@@ -1,9 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Home, LayoutGrid, Lock, Sparkles, Users } from 'lucide-react';
+import { CalendarDays, Home, LayoutGrid, Lock, LogOut, Sparkles, Users } from 'lucide-react';
 import { api, ApiErr, Spinner, ToastProvider } from '../kit';
 import { PinScreen, StaffLogin } from './login';
+import { KLogo } from '../gym-art';
+import { AppShell } from '../shell';
+import { brandVars, CoBrand } from '../brand';
 import { Hoje } from './hoje';
 import { Alunos } from './alunos';
 import { AlunoDetalhe } from './aluno';
@@ -12,8 +15,26 @@ import { Assistente } from './ia';
 import { Mais, Financeiro, Marca, Seguranca } from './mais';
 
 export type Me = {
-  staff: { name: string; firstName: string; phone: string; lockAfterMin: number };
-  studio: { slug: string; name: string; tagline: string; color: string; mono: string; shape: string; isDemo: boolean; plan: string; planName: string; access: string; trialEndsAt: string | null; pixKey: string };
+  staff: {
+    name: string;
+    firstName: string;
+    phone: string;
+    lockAfterMin: number;
+  };
+  studio: {
+    slug: string;
+    name: string;
+    tagline: string;
+    color: string;
+    mono: string;
+    shape: string;
+    isDemo: boolean;
+    plan: string;
+    planName: string;
+    access: string;
+    trialEndsAt: string | null;
+    pixKey: string;
+  };
   features: { ai: boolean };
 };
 
@@ -40,8 +61,16 @@ export function Painel() {
       setSt({ k: 'in', me });
     } catch (e) {
       const ae = e as ApiErr;
-      if (ae.status === 401) setSt({ k: 'login', msg: ae.message === 'Entre na sua conta.' ? undefined : ae.message });
-      else if (ae.status === 423) setSt({ k: (ae.data.need as 'pin' | 'pin_create') ?? 'pin', name: String(ae.data.name ?? '') });
+      if (ae.status === 401)
+        setSt({
+          k: 'login',
+          msg: ae.message === 'Entre na sua conta.' ? undefined : ae.message,
+        });
+      else if (ae.status === 423)
+        setSt({
+          k: (ae.data.need as 'pin' | 'pin_create') ?? 'pin',
+          name: String(ae.data.name ?? ''),
+        });
       else setSt({ k: 'error', msg: ae.message });
     }
   }, []);
@@ -106,7 +135,7 @@ export function Painel() {
       </div>
     );
   if (st.k === 'login') return <StaffLogin onDone={check} initialError={st.msg} />;
-  if (st.k !== 'in') return <PinScreen mode={st.k} name={st.name} onDone={() => (lastAct.current = Date.now(), check())} onLogout={logout} />;
+  if (st.k !== 'in') return <PinScreen mode={st.k} name={st.name} onDone={() => ((lastAct.current = Date.now()), check())} onLogout={logout} />;
 
   const me = st.me;
   const nav: Nav = { go, auth, me, reloadMe: check };
@@ -119,32 +148,77 @@ export function Painel() {
   ];
   const active = screen === 'aluno' ? 'alunos' : ['financeiro', 'marca', 'seguranca'].includes(screen) ? 'mais' : screen;
 
+  const titles: Record<Screen, string> = {
+    hoje: 'Visão do dia',
+    agenda: 'Agenda da semana',
+    alunos: 'Seus alunos',
+    aluno: 'Ficha do aluno',
+    ia: 'Assistente KFit',
+    mais: 'Mais opções',
+    financeiro: 'Financeiro',
+    marca: 'Minha marca',
+    seguranca: 'Segurança e acesso',
+  };
+  const lockBtn = (
+    <button
+      type="button"
+      aria-label="Bloquear o app"
+      title="Bloquear o app"
+      onClick={lock}
+      className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#17171B] text-[#D4D4D8] transition hover:bg-[#222228]"
+    >
+      <Lock className="h-[18px] w-[18px]" />
+    </button>
+  );
+
   return (
     <ToastProvider>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0B0B0C]/90 px-5 py-3 backdrop-blur">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <img src="/icon.svg" alt="KFit" className="h-8 w-8" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{me.studio.name}</p>
-              <p className="text-[11px] text-[#71717A]">
-                Plano {me.studio.planName}
-                {me.studio.isDemo ? ' · demonstração' : ''}
-              </p>
+      <div style={brandVars(me.studio.color)}>
+        <AppShell
+          tabs={tabs}
+          active={active as Screen}
+          onTab={(k) => go(k)}
+          screenKey={screen + (studentId ?? '')}
+          wide={['hoje', 'alunos', 'aluno', 'mais', 'agenda', 'financeiro'].includes(screen)}
+          sideTop={
+            <div className="flex flex-col gap-5">
+              <CoBrand brand={me.studio} size={44} showName={false} logoClass="h-9 w-auto" />
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
+                <p className="truncate text-sm font-semibold">{me.studio.name}</p>
+                <p className="mt-0.5 text-[11px] text-[#71717A]">
+                  Plano {me.studio.planName}
+                  {me.studio.isDemo ? ' · demonstração' : ''}
+                </p>
+              </div>
             </div>
-          </div>
-          <button type="button" aria-label="Bloquear o app" title="Bloquear o app" onClick={lock} className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#17171B] text-[#D4D4D8]">
-            <Lock className="h-[18px] w-[18px]" />
-          </button>
-        </header>
-
-        {me.studio.access !== 'active' && (
-          <div className="mx-5 mt-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-[13px] leading-snug text-amber-100">
-            Seu período de uso terminou. Os dados continuam aqui e você ainda consulta tudo; para voltar a editar, fale com a TresK.
-          </div>
-        )}
-
-        <main className="flex flex-1 flex-col gap-4 px-5 pb-28 pt-4 animate-[kIn_.3s_ease]" key={screen + (studentId ?? '')}>
+          }
+          sideFooter={
+            <div className="flex flex-col gap-1">
+              <button type="button" onClick={lock} className="flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white">
+                <Lock className="h-[18px] w-[18px]" /> Bloquear o app
+              </button>
+              <button type="button" onClick={logout} className="flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white">
+                <LogOut className="h-[18px] w-[18px]" /> Sair da conta
+              </button>
+            </div>
+          }
+          mobileTop={<CoBrand brand={me.studio} size={36} showName={false} logoClass="h-8 w-auto" />}
+          pageTitle={
+            <span className="flex items-center gap-2">
+              <b className="text-[15px] text-white">{titles[screen]}</b>
+              <span className="text-[#52525B]">·</span>
+              <span>{me.studio.name}</span>
+            </span>
+          }
+          actions={lockBtn}
+          banner={
+            me.studio.access !== 'active' && (
+              <div className="mx-5 mt-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-[13px] leading-snug text-amber-100 lg:mx-10">
+                Seu período de uso terminou. Os dados continuam aqui e você ainda consulta tudo; para voltar a editar, fale com a TresK.
+              </div>
+            )
+          }
+        >
           {screen === 'hoje' && <Hoje nav={nav} />}
           {screen === 'agenda' && <Agenda nav={nav} />}
           {screen === 'alunos' && <Alunos nav={nav} />}
@@ -154,24 +228,7 @@ export function Painel() {
           {screen === 'financeiro' && <Financeiro nav={nav} />}
           {screen === 'marca' && <Marca nav={nav} />}
           {screen === 'seguranca' && <Seguranca nav={nav} onLogout={logout} onLock={lock} />}
-        </main>
-
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.07] bg-[#0B0B0C]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-          <div className="mx-auto flex max-w-[560px]">
-            {tabs.map(({ k, label, I }) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => go(k)}
-                aria-current={active === k ? 'page' : undefined}
-                className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active === k ? 'text-[var(--tc2)]' : 'text-[#71717A]'}`}
-              >
-                <I className="h-[22px] w-[22px]" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </nav>
+        </AppShell>
       </div>
     </ToastProvider>
   );

@@ -15,16 +15,31 @@ function Back({ nav }: { nav: Nav }) {
 
 export function Mais({ nav, onLogout }: { nav: Nav; onLogout: () => void }) {
   const items = [
-    { k: 'financeiro' as const, I: Wallet, t: 'Financeiro', d: 'Mensalidades do mês, baixas e cobrança' },
-    { k: 'marca' as const, I: Palette, t: 'Minha marca', d: `${nav.me.studio.name} · logo, cor e link` },
-    { k: 'seguranca' as const, I: Shield, t: 'Segurança e acesso', d: 'PIN, aparelhos e login dos alunos' },
+    {
+      k: 'financeiro' as const,
+      I: Wallet,
+      t: 'Financeiro',
+      d: 'Mensalidades do mês, baixas e cobrança',
+    },
+    {
+      k: 'marca' as const,
+      I: Palette,
+      t: 'Minha marca',
+      d: `${nav.me.studio.name} · logo, cor e link`,
+    },
+    {
+      k: 'seguranca' as const,
+      I: Shield,
+      t: 'Segurança e acesso',
+      d: 'PIN, aparelhos e login dos alunos',
+    },
   ];
   return (
     <>
       <Title>Mais</Title>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-4">
         {items.map(({ k, I, t, d }) => (
-          <button key={k} type="button" onClick={() => nav.go(k)} className="flex items-center gap-3 rounded-[18px] bg-[#141418] p-3.5 text-left">
+          <button key={k} type="button" onClick={() => nav.go(k)} className="flex items-center gap-3 rounded-[18px] bg-[#141418] p-3.5 text-left transition hover:bg-[#19191f] lg:p-5">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--tc)]/15 text-[var(--tcL)]">
               <I className="h-5 w-5" />
             </span>
@@ -46,7 +61,7 @@ export function Mais({ nav, onLogout }: { nav: Nav; onLogout: () => void }) {
               : 'Período de uso terminou: você consulta tudo, mas não edita.'}
         </p>
       </Card>
-      <Btn kind="ghost" onClick={onLogout}>
+      <Btn kind="ghost" onClick={onLogout} className="lg:w-fit lg:px-6">
         <LogOut className="h-4 w-4" /> Sair da conta
       </Btn>
     </>
@@ -59,7 +74,15 @@ type Fin = {
   pixKey: string;
   totals: { paid: number; open: number; late: number };
   counts: { paid: number; total: number };
-  list: { id: string; name: string; phone: string; amountCents: number; dueDate: string; status: string; state: { kind: 'ok' | 'warn' | 'late'; label: string } }[];
+  list: {
+    id: string;
+    name: string;
+    phone: string;
+    amountCents: number;
+    dueDate: string;
+    status: string;
+    state: { kind: 'ok' | 'warn' | 'late'; label: string };
+  }[];
 };
 
 export function Financeiro({ nav }: { nav: Nav }) {
@@ -111,7 +134,7 @@ export function Financeiro({ nav }: { nav: Nav }) {
           ))}
         </div>
       </Card>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3">
         {data.list.map((r) => (
           <div key={r.id} className="flex items-center gap-3 rounded-[18px] bg-[#141418] p-3">
             <div className="min-w-0 flex-1">
@@ -146,7 +169,14 @@ const COLORS = ['#2563EB', '#DC2626', '#EA580C', '#16A34A', '#0D9488', '#7C3AED'
 
 export function Marca({ nav }: { nav: Nav }) {
   const s = nav.me.studio;
-  const [f, setF] = useState({ name: s.name, tagline: s.tagline, color: s.color, mono: s.mono, shape: s.shape, pixKey: s.pixKey });
+  const [f, setF] = useState({
+    name: s.name,
+    tagline: s.tagline,
+    color: s.color,
+    mono: s.mono,
+    shape: s.shape,
+    pixKey: s.pixKey,
+  });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -157,87 +187,104 @@ export function Marca({ nav }: { nav: Nav }) {
     <>
       <Back nav={nav} />
       <Title sub="Seus alunos veem a sua marca no app, não a do KFit.">Minha marca</Title>
-      <Card className="flex items-center gap-3">
-        <span className="kx grid h-14 w-14 flex-none place-items-center text-lg text-white" style={{ background: f.color, borderRadius: radius }}>
-          {f.mono.toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <p className="kx truncate text-lg">{f.name}</p>
-          <p className="truncate text-xs text-[#A1A1AA]">{f.tagline}</p>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-6">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+          <Card className="flex items-center gap-3">
+            <span className="kx grid h-14 w-14 flex-none place-items-center text-lg text-white" style={{ background: f.color, borderRadius: radius }}>
+              {f.mono.toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="kx truncate text-lg">{f.name}</p>
+              <p className="truncate text-xs text-[#A1A1AA]">{f.tagline}</p>
+            </div>
+          </Card>
+          <Card className="flex flex-col gap-2">
+            <Eyebrow>Link do app dos seus alunos</Eyebrow>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-lg bg-[#0B0B0C] px-3 py-2.5 text-[13px]">{link}</code>
+              <Btn
+                kind="soft"
+                className="min-h-10"
+                onClick={() => {
+                  navigator.clipboard?.writeText(link);
+                  toast('Link copiado');
+                }}
+              >
+                <Copy className="h-4 w-4" />
+              </Btn>
+            </div>
+          </Card>
         </div>
-      </Card>
-      <Card className="flex flex-col gap-2">
-        <Eyebrow>Link do app dos seus alunos</Eyebrow>
-        <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded-lg bg-[#0B0B0C] px-3 py-2.5 text-[13px]">{link}</code>
-          <Btn
-            kind="soft"
-            className="min-h-10"
-            onClick={() => {
-              navigator.clipboard?.writeText(link);
-              toast('Link copiado');
-            }}
-          >
-            <Copy className="h-4 w-4" />
-          </Btn>
-        </div>
-      </Card>
-      <div className="flex flex-col gap-4">
-        <Field label="Nome do studio ou do personal">
-          <input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        </Field>
-        <Field label="Frase">
-          <input className={inputCls} value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} placeholder="Funcional e musculação" />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Iniciais (até 3)">
-            <input className={inputCls} value={f.mono} maxLength={3} onChange={(e) => setF({ ...f, mono: e.target.value })} />
+        <div className="flex flex-col gap-4">
+          <Field label="Nome do studio ou do personal">
+            <input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           </Field>
-          <Field label="Formato">
-            <div className="flex gap-2">
-              {[
-                ['round', 'Redondo'],
-                ['square', 'Quadrado'],
-                ['shield', 'Escudo'],
-              ].map(([k, l]) => (
-                <button key={k} type="button" onClick={() => setF({ ...f, shape: k })} className={`min-h-12 flex-1 rounded-xl text-xs font-semibold ${f.shape === k ? 'bg-[var(--tc)] text-white' : 'border border-white/15'}`}>
-                  {l}
-                </button>
+          <Field label="Frase">
+            <input className={inputCls} value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} placeholder="Funcional e musculação" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Iniciais (até 3)">
+              <input className={inputCls} value={f.mono} maxLength={3} onChange={(e) => setF({ ...f, mono: e.target.value })} />
+            </Field>
+            <Field label="Formato">
+              <div className="flex gap-2">
+                {[
+                  ['round', 'Redondo'],
+                  ['square', 'Quadrado'],
+                  ['shield', 'Escudo'],
+                ].map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setF({ ...f, shape: k })}
+                    className={`min-h-12 flex-1 rounded-xl text-xs font-semibold ${f.shape === k ? 'bg-[var(--tc)] text-white' : 'border border-white/15'}`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          </div>
+          <Field label="Cor">
+            <div className="flex flex-wrap gap-2.5">
+              {COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Cor ${c}`}
+                  aria-pressed={f.color === c}
+                  onClick={() => setF({ ...f, color: c })}
+                  className={`h-10 w-10 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0B0B0C]' : ''}`}
+                  style={{ background: c }}
+                />
               ))}
             </div>
           </Field>
+          <Field label="Chave Pix (aparece na cobrança)">
+            <input className={inputCls} value={f.pixKey} onChange={(e) => setF({ ...f, pixKey: e.target.value })} placeholder="e-mail, CPF, telefone ou aleatória" />
+          </Field>
+          <ErrorText>{err}</ErrorText>
+          <Btn
+            className="h-12"
+            busy={busy}
+            onClick={async () => {
+              setBusy(true);
+              setErr('');
+              try {
+                await api('/api/p/marca', 'PATCH', f);
+                toast('Marca salva');
+                nav.reloadMe();
+              } catch (e) {
+                nav.auth(e as ApiErr);
+                setErr((e as ApiErr).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Salvar
+          </Btn>
         </div>
-        <Field label="Cor">
-          <div className="flex flex-wrap gap-2.5">
-            {COLORS.map((c) => (
-              <button key={c} type="button" aria-label={`Cor ${c}`} aria-pressed={f.color === c} onClick={() => setF({ ...f, color: c })} className={`h-10 w-10 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0B0B0C]' : ''}`} style={{ background: c }} />
-            ))}
-          </div>
-        </Field>
-        <Field label="Chave Pix (aparece na cobrança)">
-          <input className={inputCls} value={f.pixKey} onChange={(e) => setF({ ...f, pixKey: e.target.value })} placeholder="e-mail, CPF, telefone ou aleatória" />
-        </Field>
-        <ErrorText>{err}</ErrorText>
-        <Btn
-          className="h-12"
-          busy={busy}
-          onClick={async () => {
-            setBusy(true);
-            setErr('');
-            try {
-              await api('/api/p/marca', 'PATCH', f);
-              toast('Marca salva');
-              nav.reloadMe();
-            } catch (e) {
-              nav.auth(e as ApiErr);
-              setErr((e as ApiErr).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Salvar
-        </Btn>
       </div>
     </>
   );
@@ -246,7 +293,12 @@ export function Marca({ nav }: { nav: Nav }) {
 // ───────── Segurança ─────────
 type Sec = {
   settings: { lockAfterMin: number; alertNewDevice: boolean };
-  devices: { id: string; label: string; lastSeenAt: string; current: boolean }[];
+  devices: {
+    id: string;
+    label: string;
+    lastSeenAt: string;
+    current: boolean;
+  }[];
   log: { at: string; text: string; detail: string; bad: boolean }[];
   students: { active: number; pending: number; paused: number };
 };
@@ -296,7 +348,12 @@ export function Seguranca({ nav, onLogout, onLock }: { nav: Nav; onLogout: () =>
           <p className="mb-2 text-xs text-[#A1A1AA]">Bloquear sozinho depois de parado por</p>
           <div className="flex gap-2">
             {[1, 5, 15].map((m) => (
-              <button key={m} type="button" onClick={() => patch({ lockAfterMin: m })} className={`min-h-10 flex-1 rounded-xl text-[13px] font-semibold ${data.settings.lockAfterMin === m ? 'bg-[var(--tc)] text-white' : 'border border-white/15 text-[#D4D4D8]'}`}>
+              <button
+                key={m}
+                type="button"
+                onClick={() => patch({ lockAfterMin: m })}
+                className={`min-h-10 flex-1 rounded-xl text-[13px] font-semibold ${data.settings.lockAfterMin === m ? 'bg-[var(--tc)] text-white' : 'border border-white/15 text-[#D4D4D8]'}`}
+              >
                 {m} min
               </button>
             ))}
@@ -340,7 +397,14 @@ export function Seguranca({ nav, onLogout, onLock }: { nav: Nav; onLogout: () =>
         {data.log.length === 0 && <p className="text-sm text-[#A1A1AA]">Nada ainda.</p>}
         {data.log.slice(0, 12).map((l, i) => (
           <div key={i}>
-            <p className="text-[11px] text-[#71717A]">{new Date(l.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>
+            <p className="text-[11px] text-[#71717A]">
+              {new Date(l.at).toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </p>
             <p className={`text-[13px] ${l.bad ? 'text-red-300' : 'text-[#D4D4D8]'}`}>
               {l.text}
               {l.detail ? ` · ${l.detail}` : ''}
@@ -352,7 +416,8 @@ export function Seguranca({ nav, onLogout, onLock }: { nav: Nav; onLogout: () =>
       <Card className="flex flex-col gap-2">
         <Eyebrow>Como o aluno entra</Eyebrow>
         <p className="text-xs text-[#A1A1AA]">
-          {data.students.active} com senha · {data.students.pending} aguardando o primeiro acesso{data.students.paused ? ` · ${data.students.paused} pausado(s)` : ''}
+          {data.students.active} com senha · {data.students.pending} aguardando o primeiro acesso
+          {data.students.paused ? ` · ${data.students.paused} pausado(s)` : ''}
         </p>
         <ol className="list-decimal space-y-1.5 pl-5 text-[13px] leading-snug text-[#D4D4D8]">
           <li>Só entra quem você cadastrou, pelo número de WhatsApp.</li>

@@ -2,8 +2,8 @@
 
 /** Peças de interface do app (painel do personal e app do aluno). Tema escuro, toque grande. */
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Delete, Loader2, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Check, Delete, Eye, EyeOff, Loader2, Lock, X, type LucideIcon } from 'lucide-react';
 
 // ───────── API ─────────
 export class ApiErr extends Error {
@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       {msg && (
-        <div role="status" className="fixed inset-x-0 bottom-24 z-[80] flex justify-center px-4 animate-[kIn_.25s_ease]">
+        <div role="status" className="fixed inset-x-0 bottom-24 z-[80] flex justify-center px-4 animate-[kIn_.25s_ease] lg:bottom-8 lg:left-[260px]">
           <div className="flex max-w-sm items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-[#0B0B0C] shadow-2xl">
             <Check className="h-4 w-4 flex-none text-emerald-600" /> {msg}
           </div>
@@ -131,8 +131,42 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export const inputCls =
-  'h-12 w-full rounded-xl border border-white/15 bg-[#141418] px-3.5 text-base text-[#F5F5F7] outline-none placeholder:text-[#52525B] focus:border-[var(--tc2)]';
+export const inputCls = 'h-12 w-full rounded-xl border border-white/15 bg-[#141418] px-3.5 text-base text-[#F5F5F7] outline-none placeholder:text-[#52525B] focus:border-[var(--tc2)]';
+
+// ───────── campos das telas de entrada (minimalistas, com ícone) ─────────
+export const authInputCls =
+  'h-14 w-full rounded-2xl border border-white/10 bg-white/[0.04] pl-12 pr-4 text-[15px] text-[#F5F5F7] outline-none transition placeholder:text-[#6B6B75] focus:border-[var(--tc2)] focus:bg-white/[0.06] focus:ring-4 focus:ring-[var(--tc)]/15';
+
+export function IconInput({ icon: I, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { icon: LucideIcon }) {
+  return (
+    <div className="relative">
+      <I aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#71717A]" />
+      <input {...props} className={`${authInputCls} ${className}`} />
+    </div>
+  );
+}
+
+export function PasswordInput({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Lock aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#71717A]" />
+      <input {...props} type={show ? 'text' : 'password'} className={`${authInputCls} pr-12 ${className}`} />
+      <button
+        type="button"
+        onClick={() => setShow(!show)}
+        aria-label={show ? 'Esconder a senha' : 'Mostrar a senha'}
+        className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-[#71717A] hover:text-white"
+      >
+        {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+      </button>
+    </div>
+  );
+}
+
+/** Botão em pílula das telas de entrada. */
+export const pillCls = 'h-14 w-full !rounded-full text-[14px] font-bold uppercase tracking-[0.14em]';
+export const pillGlow = 'shadow-[0_14px_34px_-12px_var(--tc)]';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-[20px] bg-[#141418] p-4 ${className}`}>{children}</div>;
@@ -181,12 +215,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 animate-[kFade_.2s_ease]" onClick={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-[2px] animate-[kFade_.2s_ease] lg:items-center lg:p-8" onClick={onClose}>
       <div
         role="dialog"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-t-[28px] bg-[#141418] px-5 pb-8 pt-4 animate-[kUp_.3s_cubic-bezier(.16,1,.3,1)]"
+        className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-t-[28px] bg-[#141418] px-5 pb-8 pt-4 animate-[kUp_.3s_cubic-bezier(.16,1,.3,1)] lg:max-w-[560px] lg:rounded-[28px] lg:border lg:border-white/10 lg:px-7 lg:pb-7 lg:pt-6 lg:shadow-2xl lg:animate-[kIn_.25s_ease]"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="kx text-xl">{title}</h2>
@@ -207,7 +241,7 @@ export function PinPad({ value, onChange, length = 4, onBio }: { value: string; 
     if (value.length < length) onChange(value + k);
   };
   return (
-    <div className="flex flex-col items-center gap-6">
+    <div className="flex w-full flex-col items-center gap-6">
       <div className="flex gap-4" aria-label={`${value.length} de ${length} números`}>
         {Array.from({ length }).map((_, i) => (
           <span key={i} className={`h-4 w-4 rounded-full ${i < value.length ? 'bg-[var(--tc2)]' : 'border-2 border-white/30'}`} />
@@ -223,7 +257,7 @@ export function PinPad({ value, onChange, length = 4, onBio }: { value: string; 
               type="button"
               aria-label={k === 'del' ? 'Apagar' : k}
               onClick={() => press(k)}
-              className={`grid h-16 place-items-center rounded-full text-2xl font-semibold active:scale-95 ${k === 'del' ? '' : 'bg-[#17171B]'}`}
+              className={`grid h-16 place-items-center rounded-full text-2xl font-semibold transition hover:bg-white/[0.12] active:scale-95 ${k === 'del' ? '' : 'bg-[#17171B] ring-1 ring-white/[0.06]'}`}
             >
               {k === 'del' ? <Delete className="h-6 w-6" /> : k}
             </button>
@@ -261,7 +295,10 @@ export function passwordRules(p: string, p2: string) {
   return [
     { ok: p.length >= 6, t: 'Pelo menos 6 caracteres' },
     { ok: /[a-zA-Z]/.test(p) && /\d/.test(p), t: 'Letras e números' },
-    { ok: p.length > 0 && !['123456', 'senha123', 'abc123', '654321'].includes(p.toLowerCase()), t: 'Nada fácil, como 123456' },
+    {
+      ok: p.length > 0 && !['123456', 'senha123', 'abc123', '654321'].includes(p.toLowerCase()),
+      t: 'Nada fácil, como 123456',
+    },
     { ok: p.length > 0 && p === p2, t: 'As duas senhas iguais' },
   ];
 }

@@ -5,7 +5,16 @@ import { MessageCircle, Plus, Search } from 'lucide-react';
 import { api, ApiErr, Btn, Chip, ErrorText, Field, inputCls, phoneMask, Sheet, Spinner, Title, useData, useToast } from '../kit';
 import type { Nav } from './painel';
 
-type Row = { id: string; name: string; phone: string; goal: string; days: string; status: string; access: string; pay: { kind: 'ok' | 'warn' | 'late'; label: string } };
+type Row = {
+  id: string;
+  name: string;
+  phone: string;
+  goal: string;
+  days: string;
+  status: string;
+  access: string;
+  pay: { kind: 'ok' | 'warn' | 'late'; label: string };
+};
 
 export const initials = (n: string) =>
   n
@@ -36,14 +45,19 @@ export function Alunos({ nav }: { nav: Nav }) {
           <Plus className="h-4 w-4" /> Novo aluno
         </Btn>
       </div>
-      <label className="relative">
+      <label className="relative lg:max-w-[480px]">
         <span className="sr-only">Buscar aluno</span>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
         <input className={`${inputCls} pl-10`} placeholder="Buscar aluno ou objetivo" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3 xl:grid-cols-3">
         {list.map((s) => (
-          <button key={s.id} type="button" onClick={() => nav.go('aluno', s.id)} className="flex items-center gap-3 rounded-[18px] bg-[#141418] p-3 text-left">
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => nav.go('aluno', s.id)}
+            className="flex items-center gap-3 rounded-[18px] bg-[#141418] p-3 text-left transition hover:bg-[#19191f] hover:ring-1 hover:ring-[var(--tc2)]/30 lg:p-4"
+          >
             <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[var(--tc)]/20 text-sm font-bold text-[var(--tcL)]">{initials(s.name)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold">{s.name}</span>
@@ -59,7 +73,7 @@ export function Alunos({ nav }: { nav: Nav }) {
             </span>
           </button>
         ))}
-        {list.length === 0 && <p className="py-6 text-center text-sm text-[#A1A1AA]">{q ? 'Ninguém com esse nome.' : 'Nenhum aluno aqui ainda.'}</p>}
+        {list.length === 0 && <p className="py-6 text-center text-sm text-[#A1A1AA] lg:col-span-full">{q ? 'Ninguém com esse nome.' : 'Nenhum aluno aqui ainda.'}</p>}
       </div>
       <button type="button" onClick={() => setShowInactive(!showInactive)} className="mx-auto min-h-10 text-xs font-semibold text-[#71717A]">
         {showInactive ? 'Ver alunos ativos' : 'Ver alunos inativos'}
@@ -74,11 +88,25 @@ const DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 function NovoAluno({ open, onClose, nav, onCreated }: { open: boolean; onClose: () => void; nav: Nav; onCreated: () => void }) {
   const toast = useToast();
-  const empty = { name: '', phone: '', goal: '', sex: '', heightCm: '', days: [] as string[], planName: 'Mensal', price: '', dueDay: '10' };
+  const empty = {
+    name: '',
+    phone: '',
+    goal: '',
+    sex: '',
+    heightCm: '',
+    days: [] as string[],
+    planName: 'Mensal',
+    price: '',
+    dueDay: '10',
+  };
   const [f, setF] = useState(empty);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ id: string; invite: string; name: string } | null>(null);
+  const [done, setDone] = useState<{
+    id: string;
+    invite: string;
+    name: string;
+  } | null>(null);
   const set = (k: keyof typeof empty, v: unknown) => setF((x) => ({ ...x, [k]: v }));
 
   const close = () => {
@@ -167,7 +195,12 @@ function NovoAluno({ open, onClose, nav, onCreated }: { open: boolean; onClose: 
           <Field label="Dias de treino">
             <div className="flex flex-wrap gap-2">
               {DAYS.map((d) => (
-                <button key={d} type="button" className={pill(f.days.includes(d))} onClick={() => set('days', f.days.includes(d) ? f.days.filter((x) => x !== d) : DAYS.filter((x) => [...f.days, d].includes(x)))}>
+                <button
+                  key={d}
+                  type="button"
+                  className={pill(f.days.includes(d))}
+                  onClick={() => set('days', f.days.includes(d) ? f.days.filter((x) => x !== d) : DAYS.filter((x) => [...f.days, d].includes(x)))}
+                >
                   {d}
                 </button>
               ))}

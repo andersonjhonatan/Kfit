@@ -9,6 +9,8 @@ const Patch = z.object({
   targetKg: z.coerce.number().min(0).max(1000).nullable().optional(),
   restSec: z.coerce.number().int().min(0).max(600).optional(),
   notes: z.string().max(200).optional(),
+  /** link do vídeo do personal; vazio apaga */
+  videoUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ }).max(400)]).optional(),
 });
 
 /** Ajustar a meta de carga de um exercício. */

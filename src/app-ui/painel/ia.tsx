@@ -10,7 +10,10 @@ const SUGGEST = ['Quem está sumido?', 'Resumo da semana', 'Montar treino para i
 
 export function Assistente({ nav }: { nav: Nav }) {
   const [msgs, setMsgs] = useState<Msg[]>([
-    { role: 'assistant', text: `Oi, ${nav.me.staff.firstName}! Eu conheço seus alunos, treinos e mensalidades. Posso montar treinos, achar quem sumiu, resumir a semana e escrever mensagens. Pergunte ou toque numa sugestão.` },
+    {
+      role: 'assistant',
+      text: `Oi, ${nav.me.staff.firstName}! Eu conheço seus alunos, treinos e mensalidades. Posso montar treinos, achar quem sumiu, resumir a semana e escrever mensagens. Pergunte ou toque numa sugestão.`,
+    },
   ]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +29,10 @@ export function Assistente({ nav }: { nav: Nav }) {
     setText('');
     setBusy(true);
     try {
-      const r = await api<{ text: string }>('/api/p/ia', 'POST', { message: q, history });
+      const r = await api<{ text: string }>('/api/p/ia', 'POST', {
+        message: q,
+        history,
+      });
       setMsgs((m) => [...m, { role: 'assistant', text: r.text }]);
     } catch (e) {
       nav.auth(e as ApiErr);
@@ -70,7 +76,7 @@ export function Assistente({ nav }: { nav: Nav }) {
         ))}
       </div>
       <form
-        className="sticky bottom-20 flex gap-2"
+        className="sticky bottom-20 flex gap-2 lg:bottom-6"
         onSubmit={(e) => {
           e.preventDefault();
           send(text);

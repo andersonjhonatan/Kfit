@@ -259,6 +259,8 @@ model WorkoutItem {
   targetKg   Decimal? @map("target_kg") @db.Decimal(6, 1)
   restSec    Int      @default(60) @map("rest_sec") @db.SmallInt
   notes      String   @default("")
+  /// vídeo do personal mostrando o exercício (YouTube, Instagram, Drive ou .mp4). Vazio = usa o da biblioteca.
+  videoUrl   String   @default("") @map("video_url")
 
   tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   student  Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
