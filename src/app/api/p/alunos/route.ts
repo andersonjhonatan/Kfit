@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { audit } from '@/server/audit';
+import { env } from '@/server/env';
 import { staffRead, staffWrite } from '@/server/guard';
 import { ApiError, body, ipOf, ok, route } from '@/server/http';
 import { studentsList } from '@/server/queries';
@@ -40,7 +41,7 @@ export const POST = route(async (req) => {
     });
   });
   await audit({ tenantId: c.tenant.id, actorKind: 'staff', actorId: c.staff.id, action: 'aluno_cadastrado', meta: { aluno: created.name }, ip: ipOf(req) });
-  const link = `${req.nextUrl.origin}/a/${c.tenant.slug}`;
+  const link = `${env.APP_URL}/a/${c.tenant.slug}`;
   const text = `Oi, ${created.name.split(' ')[0]}! Aqui é o ${c.staff.name.split(' ')[0]}. Seu app de treino já está pronto: ${link}\nEntre com este número de WhatsApp. Na primeira vez chega um código para você criar a sua senha.`;
   return ok({ id: created.id, invite: `https://wa.me/55${phone}?text=${encodeURIComponent(text)}` }, { status: 201 });
 });
