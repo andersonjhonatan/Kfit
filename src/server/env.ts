@@ -17,6 +17,15 @@ const schema = z.object({
   /** IA do assistente */
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
+  /**
+   * Endereço oficial do app. Todo link que vai para fora (convite, WhatsApp)
+   * é montado a partir daqui, nunca do endereço que veio no pedido.
+   */
+  APP_URL: z
+    .string()
+    .url('APP_URL precisa ser uma URL completa, ex.: https://kfit.tresktecnologia.com.br')
+    .default('https://kfit.tresktecnologia.com.br')
+    .transform((v) => v.replace(/\/+$/, '')),
   /** Limites de uso */
   AI_DAILY_LIMIT: z.coerce.number().int().positive().default(60),
 });
@@ -25,5 +34,8 @@ const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
   throw new Error(`Configuração inválida:\n${issues}`);
+}
+if (parsed.data.NODE_ENV === 'production' && !parsed.data.APP_URL.startsWith('https://')) {
+  throw new Error('Configuração inválida:\n  - APP_URL: precisa ser https em produção');
 }
 export const env = parsed.data;
